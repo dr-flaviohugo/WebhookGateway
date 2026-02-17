@@ -4,21 +4,40 @@ const app = express();
 
 app.use(express.json());
 
-// Configure aqui as URLs das suas aplicações
-const WEBHOOK_URLS = [
-    'https://sua-app-1.com',
-    'https://sua-app-2.com'
-];
+const WEBHOOK_URLS = (process.env.WEBHOOK_URLS || '')
+    .split(',')
+    .map(url => url.trim())
+    .filter(Boolean);
+
+if (WEBHOOK_URLS.length === 0) {
+    console.warn('WEBHOOK_URLS não configurada. Defina URLs separadas por vírgula no ambiente.');
+}
+
+app.get('/health', (req, res) => {
+    res.status(200).send({
+        status: 'ok',
+        configuredWebhooks: WEBHOOK_URLS.length,
+        uptimeSeconds: Math.floor(process.uptime())
+    });
+});
 
 app.post('/multiplexer', async (req, res) => {
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    console.log(`[${requestId}] Evento recebido. Destinos configurados: ${WEBHOOK_URLS.length}`);
+
     // Envia resposta imediata para o GOWA não dar timeout
-    res.status(200).send({ status: 'sent' });
+    res.status(200).send({ status: 'sent', requestId });
+
+    if (WEBHOOK_URLS.length === 0) {
+        console.warn(`[${requestId}] Nenhum destino configurado em WEBHOOK_URLS.`);
+        return;
+    }
 
     // Dispara para todos os destinos simultaneamente
     WEBHOOK_URLS.forEach(url => {
-        axios.post(url, req.body)
-            .then(() => console.log(`Sucesso: ${url}`))
-            .catch(err => console.error(`Erro em ${url}:`, err.message));
+        axios.post(url, req.body, { timeout: 15000 })
+            .then(() => console.log(`[${requestId}] Sucesso: ${url}`))
+            .catch(err => console.error(`[${requestId}] Erro em ${url}:`, err.message));
     });
 });
 
