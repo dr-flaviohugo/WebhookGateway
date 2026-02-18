@@ -33,13 +33,13 @@ app.post('/multiplexer', async (req, res) => {
         return;
     }
 
-    // Dispara para todos os destinos simultaneamente
-    // WEBHOOK_URLS.forEach(url => {
-    //     axios.post(url, req.body, { timeout: 15000 })
-    //         .then(() => console.log(`[${requestId}] Sucesso: ${url}`))
-    //         .catch(err => console.error(`[${requestId}] Erro em ${url}:`, err.message));
-    // });
-    console.log(`[${requestId}] Disparos iniciados para todos os destinos.`);
+    //Dispara para todos os destinos simultaneamente
+    WEBHOOK_URLS.forEach(url => {
+        axios.post(url, req.body, { timeout: 15000 })
+            .then(() => console.log(`[${requestId}] Sucesso: ${url}`))
+            .catch(err => console.error(`[${requestId}] Erro em ${url}:`, err.message));
+    });
+    console.log(`[${requestId}] Disparos requisitados para todos os destinos.`);
 });
 
 const PORT = process.env.PORT || 3000;
