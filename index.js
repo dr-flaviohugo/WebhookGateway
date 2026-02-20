@@ -2,6 +2,8 @@ const express = require('express');
 const axios = require('axios');
 const app = express();
 
+const EXECUTION_ENV = process.env.NODE_ENV || 'production';
+
 app.use(express.json());
 
 const WEBHOOK_URLS = (process.env.WEBHOOK_URLS || '')
@@ -25,6 +27,10 @@ app.post('/multiplexer', async (req, res) => {
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     console.log(`[${requestId}] Evento recebido. Destinos configurados: ${WEBHOOK_URLS.length}`);
 
+    if (EXECUTION_ENV === 'development') {
+        console.log(`[${requestId}] Payload recebido:`, JSON.stringify(req.body, null, 2));
+    }
+
     // Envia resposta imediata para o GOWA não dar timeout
     res.status(200).send({ status: 'sent', requestId });
 
@@ -43,4 +49,4 @@ app.post('/multiplexer', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Multiplexer rodando na porta ${PORT}`));
+app.listen(PORT, () => console.log(`Multiplexer rodando na porta ${PORT} em ${EXECUTION_ENV}`));
